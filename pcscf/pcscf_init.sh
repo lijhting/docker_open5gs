@@ -71,6 +71,16 @@ if [[ ${DEPLOY_MODE} == 5G ]];
 then
     sed -i 's|#!define WITH_RX\b|##!define WITH_RX|g' /etc/kamailio_pcscf/pcscf.cfg
 	sed -i 's|##!define WITH_N5\b|#!define WITH_N5|g' /etc/kamailio_pcscf/pcscf.cfg
+
+    # Generate self-signed TLS certificate for N5 interface (HTTP/2) if not present
+    if [[ ! -f /mnt/pcscf/http2_key.pem ]] || [[ ! -f /mnt/pcscf/http2_tr.pem ]];
+    then
+        openssl req -x509 -newkey rsa:4096 -keyout /mnt/pcscf/http2_key.pem -out /mnt/pcscf/http2_tr.pem -days 365 -nodes -subj "/CN=pcscf.${IMS_DOMAIN}"
+    fi
+
+    # Enable TLS parameters for nghttp2 module
+    sed -i 's|^# modparam("nghttp2", "tls_private_key", "/mnt/pcscf/http2_key.pem")|modparam("nghttp2", "tls_private_key", "/mnt/pcscf/http2_key.pem")|g' /etc/kamailio_pcscf/kamailio_pcscf.cfg
+    sed -i 's|^# modparam("nghttp2", "tls_public_key", "/mnt/pcscf/http2_tr.pem")|modparam("nghttp2", "tls_public_key", "/mnt/pcscf/http2_tr.pem")|g' /etc/kamailio_pcscf/kamailio_pcscf.cfg
 fi
 
 REGISTRATION_EXPIRES_ENV=3600
